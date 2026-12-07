@@ -1,5 +1,7 @@
-import axios, { InternalAxiosRequestConfig } from "axios";
+import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
 import { AuthResponse } from "../models/response/AuthResponse";
+import { ApiError } from "../models/response/ApiError";
+
 
 export const API_URL: string =
   import.meta.env.VITE_API_URL ?? "http://localhost:8000/api";
@@ -38,7 +40,7 @@ let refreshPromise: Promise<void> | null = null;
 
 $api.interceptors.response.use(
   (response) => response,
-  async (error) => {
+  async (error: AxiosError<ApiError>) => {
     const originalRequest: RetryConfig | undefined = error.config;
     const isAuthRoute = AUTH_ROUTES.some((r) => originalRequest?.url?.startsWith(r));
 

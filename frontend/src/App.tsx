@@ -1,14 +1,15 @@
 import { FC, useContext, useEffect, useState } from "react";
 import { observer } from "mobx-react-lite";
 import LoginForm from "./components/LoginForm";
+import ResendActivationButton from "./components/ResendActivationButton";
 import { Context } from "./index";
 import { IUser } from "./models/IUser";
 import UserService from "./services/UserService";
-import ResendActivationButton from "./components/ResendActivationButton";
 
 const App: FC = () => {
   const { store } = useContext(Context);
   const [users, setUsers] = useState<IUser[]>([]);
+  const { user } = store;
 
   useEffect(() => {
     // The access token is stored in memory, so after the page loads,
@@ -29,28 +30,28 @@ const App: FC = () => {
     return <div className="card">Loading...</div>;
   }
 
-  if (!store.isAuth) {
+  if (!user) {
     return <LoginForm />;
   }
 
   return (
     <div className="card">
-      <h1>User authorized: {store.user.email}</h1>
-      <p className={store.user.isActivated ? "ok" : "warn"}>
-        {store.user.isActivated
+      <h1>User authorized: {user.email}</h1>
+      <p className={user.isActivated ? "ok" : "warn"}>
+        {user.isActivated
           ? "Account verified via email"
           : "VERIFY YOUR ACCOUNT!\nLink has been sent to your email (without SMTP it will be in the backend console)"}
       </p>
-      {!store.user.isActivated && <ResendActivationButton />}
+      {!user.isActivated && <ResendActivationButton />}
       {store.notice && <p className="ok">{store.notice}</p>}
       {store.error && <p className="error">{store.error}</p>}
       <button onClick={() => store.logout()}>Log Out</button>
       <button onClick={getUsers}>Get registered users</button>
       {users.length > 0 && (
         <div className="users">
-          {users.map((user) => (
-            <div className="user" key={user.id}>
-              {user.email}
+          {users.map((registeredUser) => (
+            <div className="user" key={registeredUser.id}>
+              {registeredUser.email}
             </div>
           ))}
         </div>

@@ -11,11 +11,11 @@ export default class AuthService {
     return $api.post<AuthResponse>("/registration", { email, password });
   }
 
-  static async resendActivation(): Promise<void> {
-    return $api.post("/resend-activation");
+  static async logout(): Promise<void> {
+    await $api.post("/logout");
   }
 
-  static async logout(): Promise<void> {
-    return $api.post("/logout");
+  static async resendActivation(): Promise<void> {
+    await $api.post("/resend-activation");
   }
 }

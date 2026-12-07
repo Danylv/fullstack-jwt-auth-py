@@ -4,20 +4,22 @@ import { API_URL, setAccessToken, setOnAuthLost } from "../http";
 import { IUser } from "../models/IUser";
 import { AuthResponse } from "../models/response/AuthResponse";
 import AuthService from "../services/AuthService";
+import { ApiError } from "../models/response/ApiError";
 
 function getErrorMessage(e: unknown): string {
-  if (isAxiosError(e)) {
-    if (!e.response) return "The server is unavailable";
+  if (isAxiosError<Partial<ApiError>>(e)) {
+    if (!e.response) return "Server is not responding";
     const data = e.response.data;
-    if (data?.errors?.length) return `${data.message}: ${data.errors[0].message}`;
+    const firstError = data?.errors?.[0];
+    if (firstError) return `${data?.message}: ${firstError.message}`;
     if (data?.message) return data.message;
   }
-  return "Unexpected error";
+  return "Unexpected error occurred";
 }
 
 export default class Store {
-  user = {} as IUser;
-  isAuth = false;
+  user: IUser | null = null;
+
   isLoading = true;
   error = "";
   notice = "";
@@ -27,13 +29,14 @@ export default class Store {
     setOnAuthLost(() => this.resetAuth());
   }
 
-  setAuth(bool: boolean) {
-    this.isAuth = bool;
+  get isAuth(): boolean {
+    return this.user !== null;
   }
 
-  setUser(user: IUser) {
+  setUser(user: IUser | null) {
     this.user = user;
   }
+
 
   setLoading(bool: boolean) {
     this.isLoading = bool;
@@ -49,14 +52,12 @@ export default class Store {
 
   private applyAuth(data: AuthResponse) {
     setAccessToken(data.accessToken);
-    this.setAuth(true);
     this.setUser(data.user);
   }
 
   resetAuth() {
     setAccessToken(null);
-    this.setAuth(false);
-    this.setUser({} as IUser);
+    this.setUser(null);
     this.setError("");
     this.setNotice("");
   }
