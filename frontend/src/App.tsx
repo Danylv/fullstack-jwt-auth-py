@@ -9,7 +9,7 @@ import UserService from "./services/UserService";
 const App: FC = () => {
   const { store } = useContext(Context);
   const [users, setUsers] = useState<IUser[]>([]);
-  const { user } = store;
+  const { user }: { user: IUser | null } = store;
 
   useEffect(() => {
     // The access token is stored in memory, so after the page loads,
@@ -44,7 +44,7 @@ const App: FC = () => {
       </p>
       {!user.isActivated && <ResendActivationButton />}
       {store.notice && <p className="ok">{store.notice}</p>}
-      {store.error && <p className="error">{store.error}</p>}
+      {store.generalError && <p className="error">{store.generalError}</p>}
       <button onClick={() => store.logout()}>Log Out</button>
       <button onClick={getUsers}>Get registered users</button>
       {users.length > 0 && (

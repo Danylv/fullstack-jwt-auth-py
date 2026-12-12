@@ -15,6 +15,11 @@ export default class AuthService {
     await $api.post("/logout");
   }
 
+  static async refresh(): Promise<AuthResponse> {
+    const response = await $api.get<AuthResponse>("/refresh", { withCredentials: true });
+    return response.data;
+  }
+
   static async resendActivation(): Promise<void> {
     await $api.post("/resend-activation");
   }

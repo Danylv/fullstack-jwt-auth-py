@@ -4,28 +4,32 @@ import { API_URL, setAccessToken, setOnAuthLost } from "../http";
 import { IUser } from "../models/IUser";
 import { AuthResponse } from "../models/response/AuthResponse";
 import AuthService from "../services/AuthService";
-import { ApiError } from "../models/response/ApiError";
+import { ApiError, ApiFieldError } from "../models/response/ApiError";
 
-function getErrorMessage(e: unknown): string {
-  if (isAxiosError<Partial<ApiError>>(e)) {
-    if (!e.response) return "Server is not responding";
+// Error messages for specific fields are stored in the store.errors array, 
+// and general errors are stored under the "general" field.
+const GENERAL = "general";
+const SESSION_FLAG = "hasSession";
+
+function getErrors(e: unknown): ApiFieldError[] {
+  if (isAxiosError<ApiError>(e)) {
+    if (!e.response) return [{ field: GENERAL, message: "Server is not responding" }];
     const data = e.response.data;
-    const firstError = data?.errors?.[0];
-    if (firstError) return `${data?.message}: ${firstError.message}`;
-    if (data?.message) return data.message;
+    if (data?.errors?.length) return data.errors;
+    if (data?.message) return [{ field: GENERAL, message: data.message }];
   }
-  return "Unexpected error occurred";
+  return [{ field: GENERAL, message: "Unexpected error occurred" }];
 }
 
 export default class Store {
   user: IUser | null = null;
 
-  isLoading = true;
-  error = "";
-  notice = "";
+  isLoading: boolean = true;
+  errors: ApiFieldError[] = [];
+  notice: string = "";
 
   constructor() {
-    makeAutoObservable(this);
+    makeAutoObservable(this, { errorFor: false });
     setOnAuthLost(() => this.resetAuth());
   }
 
@@ -42,8 +46,17 @@ export default class Store {
     this.isLoading = bool;
   }
 
-  setError(message: string) {
-    this.error = message;
+  setErrors(errors: ApiFieldError[]) {
+    this.errors = errors;
+  }
+
+  
+  errorFor(field: string): string | undefined {
+    return this.errors.find((err) => err.field === field)?.message;
+  }
+
+  get generalError(): string | undefined {
+    return this.errorFor(GENERAL);
   }
 
   setNotice(message: string) {
@@ -53,32 +66,34 @@ export default class Store {
   private applyAuth(data: AuthResponse) {
     setAccessToken(data.accessToken);
     this.setUser(data.user);
+    localStorage.setItem(SESSION_FLAG, "1");
   }
 
   resetAuth() {
     setAccessToken(null);
     this.setUser(null);
-    this.setError("");
+    this.setErrors([]);
     this.setNotice("");
+    localStorage.removeItem(SESSION_FLAG);
   }
 
   async login(email: string, password: string) {
-    this.setError("");
+    this.setErrors([]);
     try {
       const response = await AuthService.login(email, password);
       this.applyAuth(response.data);
     } catch (e) {
-      this.setError(getErrorMessage(e));
+      this.setErrors(getErrors(e));
     }
   }
 
   async registration(email: string, password: string) {
-    this.setError("");
+    this.setErrors([]);
     try {
       const response = await AuthService.registration(email, password);
       this.applyAuth(response.data);
     } catch (e) {
-      this.setError(getErrorMessage(e));
+      this.setErrors(getErrors(e));
     }
   }
 
@@ -86,30 +101,33 @@ export default class Store {
     try {
       await AuthService.logout();
     } catch (e) {
-      console.log(getErrorMessage(e));
+      console.log(getErrors(e));
     } finally {
       this.resetAuth();
     }
   }
 
   async resendActivation() {
-    this.setError("");
+    this.setErrors([]);
     this.setNotice("");
     try {
       await AuthService.resendActivation();
       this.setNotice("Activation email sent");
     } catch (e) {
-      this.setError(getErrorMessage(e));
+      this.setErrors(getErrors(e));
     }
   }
 
   async checkAuth() {
+    if (!localStorage.getItem(SESSION_FLAG)) {
+      this.setLoading(false);
+      return;
+    }
+
     this.setLoading(true);
     try {
-      const response = await axios.get<AuthResponse>(`${API_URL}/refresh`, {
-        withCredentials: true,
-      });
-      this.applyAuth(response.data);
+      const authRefresh = await AuthService.refresh();
+      this.applyAuth(authRefresh);
     } catch {
       this.resetAuth();
     } finally {
