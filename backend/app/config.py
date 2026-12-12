@@ -4,9 +4,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    database_url: str
-    jwt_access_secret: str
-    jwt_refresh_secret: str
+    database_url: str = ""
+    jwt_access_secret: str = ""
+    jwt_refresh_secret: str = ""
     access_token_expire_minutes: int = 30
     refresh_token_expire_days: int = 30
 
@@ -19,5 +19,6 @@ class Settings(BaseSettings):
     smtp_user: str = ""
     smtp_password: str = ""
     smtp_from: str = ""
+
 
 settings = Settings()
