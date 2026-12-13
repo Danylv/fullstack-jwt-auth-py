@@ -44,7 +44,7 @@ python -m venv .venv
 source venv/bin/acivate
 pip install -r requirements.txt
 # then edit .env (DB password, secrets)
-uvicorn app.main:app --reload
+python run.py
 ```
 
 API: http://localhost:8000, Swagger: http://localhost:8000/docs
